@@ -13,16 +13,75 @@ const FC  = ["#FF4D6D","#FFE338","#00E5CC","#BD68FF"];
 const FTX = ["#fff","#fff","#fff","#fff"]; // all white
 const FC3 = [0xFF4D6D, 0xFFE338, 0x00E5CC, 0xBD68FF]; // Three.js hex
 
+/* ── Bilingual achievements ── */
 const ACH = [
-  { n:10,   title:"骰子新手",   emoji:"🎲", color:"#A8B2FF" },
-  { n:50,   title:"決定達人",   emoji:"⚡", color:"#FFE338" },
-  { n:100,  title:"命運玩家",   emoji:"🌟", color:"#00E5CC" },
-  { n:300,  title:"骰子狂人",   emoji:"🔥", color:"#FF8C42" },
-  { n:500,  title:"傳奇決策者", emoji:"👑", color:"#FF4D6D" },
-  { n:1000, title:"骰　　神",   emoji:"🌈", color:"#BD68FF" },
+  { n:10,   title:{zh:"骰子新手",   en:"Rookie Roller"},   emoji:"🎲", color:"#A8B2FF" },
+  { n:50,   title:{zh:"決定達人",   en:"Decision Maker"},  emoji:"⚡", color:"#FFE338" },
+  { n:100,  title:{zh:"命運玩家",   en:"Fate Player"},     emoji:"🌟", color:"#00E5CC" },
+  { n:300,  title:{zh:"骰子狂人",   en:"Dice Maniac"},     emoji:"🔥", color:"#FF8C42" },
+  { n:500,  title:{zh:"傳奇決策者", en:"Legend"},          emoji:"👑", color:"#FF4D6D" },
+  { n:1000, title:{zh:"骰　　神",   en:"Dice God"},        emoji:"🌈", color:"#BD68FF" },
 ];
 const getCurAch  = t => ACH.reduce((a,c) => t >= c.n ? c : a, null);
 const getNextAch = t => ACH.find(a => t < a.n) || null;
+
+/* ── i18n translations ── */
+const LANG = {
+  zh: {
+    idLabel:      '你的 ID（選填）',
+    idPlaceholder:'名字 / IG / X ID ...',
+    anonToggle:   '以匿名繼續（決定紀錄仍公開）',
+    startBtn:     '開始擲骰',
+    globalCount:  n => `全球已有 ${n} 筆決定紀錄`,
+    anon:         '匿名',
+    userFallback: '使用者',
+    records:      '📜 紀錄',
+    sessionStat:  '本次',
+    totalStat:    '累計',
+    globalStat:   '全球',
+    optLabel:     i => `選項 ${i+1}`,
+    rolling:      '擲骰中 ···',
+    decided:      '骰子決定了 ✨',
+    doIt:         'DO IT',
+    minOpts:      '至少填入 2 個選項',
+    rollAgain:    '🔄 再決定一次',
+    shareTitle:   '分享這個決定',
+    nextAch:      '下個成就：',
+    legend:       '傳說最高境界！',
+    achUnlock:    '成就解鎖',
+    histTitle:    '📜 全球決定紀錄',
+    histClose:    '關閉',
+    histEmpty:    '還沒有任何紀錄',
+    backBtn:      '上一頁',
+  },
+  en: {
+    idLabel:      'Your ID (optional)',
+    idPlaceholder:'Name / IG / X handle ...',
+    anonToggle:   'Continue anonymously (records still public)',
+    startBtn:     'Start Rolling',
+    globalCount:  n => `${n} decisions made globally`,
+    anon:         'Anon',
+    userFallback: 'User',
+    records:      '📜 Records',
+    sessionStat:  'Session',
+    totalStat:    'Total',
+    globalStat:   'Global',
+    optLabel:     i => `Option ${i+1}`,
+    rolling:      'Rolling ···',
+    decided:      'Dice decided ✨',
+    doIt:         'DO IT',
+    minOpts:      'Fill in at least 2 options',
+    rollAgain:    '🔄 Roll Again',
+    shareTitle:   'Share this decision',
+    nextAch:      'Next: ',
+    legend:       'Legendary status!',
+    achUnlock:    'Achievement Unlocked',
+    histTitle:    '📜 Global Records',
+    histClose:    'Close',
+    histEmpty:    'No records yet',
+    backBtn:      'Back',
+  },
+};
 
 /* ── AI 主題分析引擎 ── */
 const THEME_RULES = [
@@ -430,6 +489,8 @@ const CSS = `
 
 /* ── Main App ── */
 export default function DiceIt() {
+  const [lang,       setLang]       = useState("zh");
+  const T = LANG[lang];
   const [page,       setPage]       = useState("welcome");
   const [idInput,    setIdInput]    = useState("");
   const [isAnon,     setIsAnon]     = useState(false);
@@ -506,7 +567,10 @@ export default function DiceIt() {
 
   const share = pl => {
     if (!result) return;
-    const t = encodeURIComponent(`🎲 DICE IT 替我決定了！\n「${result.choice}」就是答案！\n讓骰子幫你決定下一步 👇`);
+    const msg = lang === 'zh'
+      ? `🎲 DICE IT 替我決定了！\n「${result.choice}」就是答案！\n讓骰子幫你決定下一步 👇`
+      : `🎲 DICE IT made my decision!\n"${result.choice}" is the answer!\nLet the dice decide for you 👇`;
+    const t = encodeURIComponent(msg);
     const map = {
       x:       `https://twitter.com/intent/tweet?text=${t}`,
       threads: `https://www.threads.net/intent/post?text=${t}`,
@@ -541,8 +605,21 @@ export default function DiceIt() {
           </div>
           {/* card */}
           <div style={{background:"#13131E",border:"1px solid #1E1E2E",borderRadius:24,padding:"28px 26px 24px"}}>
-            <p style={{margin:"0 0 13px",fontFamily:"'Space Mono',monospace",fontSize:11,color:"#9090B8",letterSpacing:1}}>你的 ID（選填）</p>
-            <input className="if" placeholder="名字 / IG / X ID ..." value={isAnon?"":idInput} disabled={isAnon}
+            {/* ── language toggle ── */}
+            <div style={{display:"flex",justifyContent:"flex-end",marginBottom:18,gap:7}}>
+              {["zh","en"].map(l=>(
+                <button key={l} onClick={()=>setLang(l)} style={{
+                  background: lang===l ? "#FFE338" : "transparent",
+                  color:      lang===l ? "#0D0D12" : "#7070A0",
+                  border:    `1.5px solid ${lang===l ? "#FFE338" : "#2A2A40"}`,
+                  borderRadius:20, padding:"5px 16px",
+                  fontFamily:"'Space Mono',monospace", fontSize:12, fontWeight:"bold",
+                  cursor:"pointer", transition:"all .2s", letterSpacing:1,
+                }}>{l==="zh"?"中文":"EN"}</button>
+              ))}
+            </div>
+            <p style={{margin:"0 0 13px",fontFamily:"'Space Mono',monospace",fontSize:11,color:"#9090B8",letterSpacing:1}}>{T.idLabel}</p>
+            <input className="if" placeholder={T.idPlaceholder} value={isAnon?"":idInput} disabled={isAnon}
               onChange={e=>{setIdInput(e.target.value);setIsAnon(false);}}
               onKeyDown={e=>e.key==="Enter"&&handleStart()}
               style={{marginBottom:13}}/>
@@ -551,15 +628,15 @@ export default function DiceIt() {
               <div style={{width:22,height:22,borderRadius:7,border:`2px solid ${isAnon?"#00E5CC":"#242438"}`,background:isAnon?"#00E5CC":"transparent",display:"flex",alignItems:"center",justifyContent:"center",transition:"all .2s",flexShrink:0}}>
                 {isAnon&&<span style={{color:"#0D0D12",fontSize:13,fontWeight:"bold",lineHeight:1}}>✓</span>}
               </div>
-              <span style={{fontFamily:"'Space Mono',monospace",fontSize:11,color:isAnon?"#00E5CC":"#9090AA"}}>以匿名繼續（決定紀錄仍公開）</span>
+              <span style={{fontFamily:"'Space Mono',monospace",fontSize:11,color:isAnon?"#00E5CC":"#9090AA"}}>{T.anonToggle}</span>
             </div>
             <button className="byellow" style={{width:"100%",fontSize:20,display:"flex",alignItems:"center",justifyContent:"center"}} onClick={handleStart}>
-              開始擲骰<TetraIcon size={26} />
+              {T.startBtn}<TetraIcon size={26} />
             </button>
           </div>
           {sessions.length > 0 && (
             <p style={{textAlign:"center",marginTop:18,fontFamily:"'Space Mono',monospace",fontSize:10,color:"#6868A0"}}>
-              全球已有 {sessions.length} 筆決定紀錄
+              {T.globalCount(sessions.length)}
             </p>
           )}
         </div>
@@ -574,12 +651,12 @@ export default function DiceIt() {
       <div style={{background:"#13131E",border:"1px solid #1E1E2E",borderRadius:24,padding:"22px 18px",maxWidth:480,width:"100%",maxHeight:"82vh",overflow:"hidden",display:"flex",flexDirection:"column"}}
         onClick={e=>e.stopPropagation()}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
-          <h2 style={{margin:0,fontFamily:"Boogaloo,cursive",color:"#FFE338",fontSize:22,letterSpacing:2}}>📜 全球決定紀錄</h2>
-          <button className="bghost" onClick={()=>setShowHist(false)}>關閉</button>
+          <h2 style={{margin:0,fontFamily:"Boogaloo,cursive",color:"#FFE338",fontSize:22,letterSpacing:2}}>{T.histTitle}</h2>
+          <button className="bghost" onClick={()=>setShowHist(false)}>{T.histClose}</button>
         </div>
         <div style={{overflowY:"auto",flex:1,paddingRight:2}}>
           {sessions.length === 0
-            ? <p style={{color:"#7878A8",textAlign:"center",fontFamily:"'Space Mono',monospace",fontSize:13,marginTop:40}}>還沒有任何紀錄</p>
+            ? <p style={{color:"#7878A8",textAlign:"center",fontFamily:"'Space Mono',monospace",fontSize:13,marginTop:40}}>{T.histEmpty}</p>
             : sessions.map(s => (
               <div key={s.id} style={{background:"#1A1A26",borderRadius:14,padding:"12px 14px",marginBottom:9,borderLeft:`3px solid ${FC[s.resultIndex??0]}`}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:5}}>
@@ -593,7 +670,7 @@ export default function DiceIt() {
                     )}
                   </div>
                   <span style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#8888AA",whiteSpace:"nowrap",marginLeft:8}}>
-                    {new Date(s.timestamp).toLocaleDateString("zh-TW")} · {s.sessionRolls}次
+                    {new Date(s.timestamp).toLocaleDateString(lang==="zh"?"zh-TW":"en-US")} · {s.sessionRolls}{lang==="zh"?"次":"x"}
                   </span>
                 </div>
                 <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:7}}>
@@ -619,8 +696,8 @@ export default function DiceIt() {
       {achPop && (
         <div style={{position:"fixed",top:20,left:"50%",background:achPop.color,borderRadius:20,padding:"14px 30px",textAlign:"center",zIndex:9999,animation:"achSlide 5.2s ease forwards",boxShadow:`0 8px 40px ${achPop.color}70`,whiteSpace:"nowrap",pointerEvents:"none"}}>
           <div style={{fontSize:28}}>{achPop.emoji}</div>
-          <div style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#0D0D12",letterSpacing:2,marginTop:4}}>成就解鎖</div>
-          <div style={{fontFamily:"Boogaloo,cursive",fontSize:22,color:"#0D0D12"}}>{achPop.title}</div>
+          <div style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#0D0D12",letterSpacing:2,marginTop:4}}>{T.achUnlock}</div>
+          <div style={{fontFamily:"Boogaloo,cursive",fontSize:22,color:"#0D0D12"}}>{achPop.title[lang]}</div>
         </div>
       )}
 
@@ -631,19 +708,19 @@ export default function DiceIt() {
           <div>
             <div style={{color:"#FFE338",fontSize:24,letterSpacing:3,lineHeight:1}}>DICE IT</div>
             <div style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#8888AA",marginTop:3,display:"flex",alignItems:"center",gap:7}}>
-              <span>{isAnon?"匿名":userId||"使用者"}</span>
-              {curAch && <span style={{color:curAch.color}}>{curAch.emoji} {curAch.title}</span>}
+              <span>{isAnon?T.anon:userId||T.userFallback}</span>
+              {curAch && <span style={{color:curAch.color}}>{curAch.emoji} {curAch.title[lang]}</span>}
             </div>
           </div>
           <div style={{display:"flex",gap:8}}>
-            <button className="bghost" onClick={()=>setShowHist(true)}>📜 紀錄</button>
-            <button className="bghost" style={{padding:"8px 10px"}} onClick={()=>{setPage("welcome");setResult(null);setSessRolls(0);}}>←</button>
+            <button className="bghost" style={{padding:"11px 18px",fontSize:14}} onClick={()=>setShowHist(true)}>{T.records}</button>
+            <button className="bghost" style={{padding:"11px 18px",fontSize:14}} onClick={()=>{setPage("welcome");setResult(null);setSessRolls(0);}}>{T.backBtn}</button>
           </div>
         </div>
 
         {/* ── stats row ── */}
         <div style={{display:"flex",gap:10,marginBottom:16}}>
-          {[{l:"本次",v:sessRolls,c:"#00E5CC"},{l:"累計",v:totalRolls,c:"#FFE338"},{l:"全球",v:sessions.length,c:"#BD68FF"}].map(({l,v,c})=>(
+          {[{l:T.sessionStat,v:sessRolls,c:"#00E5CC"},{l:T.totalStat,v:totalRolls,c:"#FFE338"},{l:T.globalStat,v:sessions.length,c:"#BD68FF"}].map(({l,v,c})=>(
             <div key={l} style={{flex:1,background:"#14141F",border:"1px solid #1E1E2C",borderRadius:14,padding:"11px 8px",textAlign:"center"}}>
               <div style={{fontFamily:"Boogaloo,cursive",fontSize:26,color:c,lineHeight:1}}>{v}</div>
               <div style={{fontFamily:"'Space Mono',monospace",fontSize:9,color:"#8888AA",marginTop:4,letterSpacing:1}}>{l}</div>
@@ -656,7 +733,7 @@ export default function DiceIt() {
           {choices.map((c,i)=>(
             <div key={i} style={{display:"flex",alignItems:"center",gap:8}}>
               <div style={{width:11,height:11,borderRadius:3,background:FC[i],flexShrink:0}}/>
-              <input className="if" style={{fontSize:13}} placeholder={`選項 ${i+1}`} value={c}
+              <input className="if" style={{fontSize:13}} placeholder={T.optLabel(i)} value={c}
                 onChange={e=>{const nc=[...choices];nc[i]=e.target.value;setChoices(nc);if(result)setResult(null);}}/>
             </div>
           ))}
@@ -671,7 +748,7 @@ export default function DiceIt() {
         {result && !rolling && (
           <div style={{background:"#13131E",border:`2px solid ${FC[result.index]}`,borderRadius:20,padding:"16px 20px",textAlign:"center",marginBottom:16,animation:"fadeInUp .4s ease",boxShadow:`0 0 36px ${FC[result.index]}22`}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginBottom:8}}>
-              <div style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#8888AA",letterSpacing:2}}>骰子決定了 ✨</div>
+              <div style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#8888AA",letterSpacing:2}}>{T.decided}</div>
               {result.themeInfo && (
                 <div style={{display:"inline-flex",alignItems:"center",gap:4,background:`${result.themeInfo.color}22`,border:`1px solid ${result.themeInfo.color}55`,borderRadius:20,padding:"3px 10px"}}>
                   <span style={{fontSize:12}}>{result.themeInfo.emoji}</span>
@@ -686,7 +763,7 @@ export default function DiceIt() {
         {/* ── rolling hint ── */}
         {rolling && (
           <div style={{textAlign:"center",marginBottom:14,animation:"bounce .45s ease infinite"}}>
-            <span style={{fontFamily:"Boogaloo,cursive",fontSize:22,color:"#FFE338",letterSpacing:3}}>擲骰中 ···</span>
+            <span style={{fontFamily:"Boogaloo,cursive",fontSize:22,color:"#FFE338",letterSpacing:3}}>{T.rolling}</span>
           </div>
         )}
 
@@ -697,17 +774,17 @@ export default function DiceIt() {
               DO IT
             </button>
             {choices.filter(c=>c.trim()).length < 2 && (
-              <p style={{fontFamily:"'Space Mono',monospace",fontSize:11,color:"#7070A0",marginTop:10}}>至少填入 2 個選項</p>
+              <p style={{fontFamily:"'Space Mono',monospace",fontSize:11,color:"#7070A0",marginTop:10}}>{T.minOpts}</p>
             )}
           </div>
         ) : (
           <div style={{display:"flex",flexDirection:"column",gap:12,marginBottom:20}}>
             <button className="byellow" style={{width:"100%",fontSize:19}} onClick={()=>{setResult(null);doRoll();}}>
-              🔄 再決定一次
+              {T.rollAgain}
             </button>
             {/* share */}
             <div style={{background:"#13131E",border:"1px solid #1E1E2C",borderRadius:16,padding:"13px 16px"}}>
-              <div style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#8888AA",marginBottom:11,letterSpacing:1}}>分享這個決定</div>
+              <div style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#8888AA",marginBottom:11,letterSpacing:1}}>{T.shareTitle}</div>
               <div style={{display:"flex",gap:9,justifyContent:"center",flexWrap:"wrap"}}>
                 {[
                   {k:"x",       l:"𝕏",    c:"#E0E0E0", s:18},
@@ -729,7 +806,7 @@ export default function DiceIt() {
           {nextAch ? (
             <>
               <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
-                <span style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#8888AA"}}>{nextAch.emoji} 下個成就：{nextAch.title}</span>
+                <span style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#8888AA"}}>{nextAch.emoji} {T.nextAch}{nextAch.title[lang]}</span>
                 <span style={{fontFamily:"'Space Mono',monospace",fontSize:10,color:"#8888AA"}}>{totalRolls} / {nextAch.n}</span>
               </div>
               <div style={{background:"#1A1A26",borderRadius:99,height:5,overflow:"hidden"}}>
@@ -738,7 +815,7 @@ export default function DiceIt() {
             </>
           ) : curAch && (
             <div style={{textAlign:"center"}}>
-              <span style={{fontFamily:"Boogaloo,cursive",fontSize:17,color:curAch.color,letterSpacing:2}}>{curAch.emoji} {curAch.title} — 傳說最高境界！</span>
+              <span style={{fontFamily:"Boogaloo,cursive",fontSize:17,color:curAch.color,letterSpacing:2}}>{curAch.emoji} {curAch.title[lang]} — {T.legend}</span>
             </div>
           )}
         </div>
